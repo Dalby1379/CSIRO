@@ -115,7 +115,15 @@ def main():
         env["TMPDIR"] = tmpdir
         os.makedirs(tmpdir, exist_ok=True)
 
-        subprocess.run(cmd, check=True, env=env)
+        try:
+            subprocess.run(cmd, check=True, env=env)
+        except subprocess.CalledProcessError:
+            if not args.update:
+                raise
+            print("\nUpdate failed; attempting to create a new dataset instead...")
+            create_cmd = ["kaggle", "datasets", "create", "-p", temp_dir, "-r", "zip"]
+            print(f"Running command: {' '.join(create_cmd)}")
+            subprocess.run(create_cmd, check=True, env=env)
 
         print(f"\n✅ Dataset uploaded successfully!")
         print(f"Dataset URL: https://www.kaggle.com/datasets/{args.username}/{args.dataset_id}")

@@ -71,6 +71,53 @@ def build_model(model_name: str, num_outputs: int, pretrained: bool) -> nn.Modul
     raise ValueError(f"Unsupported model_name: {model_name}")
 
 
+def _normalize_arch_list(arch_list: List[str]) -> List[str]:
+    normalized = []
+    for arch in arch_list:
+        if arch.startswith("compute_"):
+            normalized.append(f"sm_{arch.split('_', 1)[1]}")
+        else:
+            normalized.append(arch)
+    return normalized
+
+
+def resolve_device(requested: str) -> torch.device:
+    requested = requested.lower()
+    if requested not in {"auto", "cpu", "cuda"}:
+        raise ValueError(f"Unsupported device: {requested}. Use auto, cpu, or cuda.")
+    if requested == "cpu":
+        return torch.device("cpu")
+    if not torch.cuda.is_available():
+        if requested == "cuda":
+            raise RuntimeError("CUDA requested but not available.")
+        return torch.device("cpu")
+
+    device_arch = None
+    arch_list = None
+    try:
+        major, minor = torch.cuda.get_device_capability()
+        device_arch = f"sm_{major}{minor}"
+    except Exception:
+        device_arch = None
+    try:
+        arch_list = _normalize_arch_list(torch.cuda.get_arch_list())
+    except Exception:
+        arch_list = None
+
+    supported = True
+    if device_arch and arch_list:
+        supported = device_arch in set(arch_list)
+
+    if not supported:
+        msg = f"CUDA arch {device_arch} not in build arch list {arch_list}."
+        if requested == "cuda":
+            raise RuntimeError(msg)
+        print(f"Warning: {msg} Falling back to CPU.")
+        return torch.device("cpu")
+
+    return torch.device("cuda")
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=str, default="data/csiro_biomass")
@@ -85,6 +132,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--num-workers", type=int, default=2)
     parser.add_argument("--val-split", type=float, default=0.1)
     parser.add_argument("--targets", type=str, default="")
+    parser.add_argument("--device", type=str, default="auto", choices=["auto", "cpu", "cuda"])
     return parser.parse_args()
 
 
@@ -151,7 +199,7 @@ def main() -> None:
     train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, num_workers=args.num_workers)
     valid_loader = DataLoader(valid_ds, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers)
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = resolve_device(args.device)
     model = build_model(args.model_name, num_outputs=len(targets), pretrained=args.pretrained).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
     criterion = nn.SmoothL1Loss()
