@@ -4,11 +4,37 @@
 
 ---
 
-## 1. セットアップ
+## 1. セットアップ（WS02 / ワークステーション）
+
+WS02（ワークステーション）で作業する前提です。まず `csiro` 環境を有効化してください。
 
 ```bash
-pip install -r requirements.txt
+conda activate csiro
 ```
+
+WS02 で確認したバージョン（conda activate csiro 時点）：
+
+- Python 3.10.19
+- numpy 1.26.4
+- pandas 2.3.3
+- scikit-learn 1.7.2
+- PyYAML 6.0.3
+- joblib 1.5.3
+- tqdm 4.67.1
+- lightgbm 4.6.0
+- optuna 4.6.0
+- kaggle 1.7.4.5
+- torch 2.1.2+cu118
+- torchvision 0.16.2+cu118
+- Pillow 12.0.0
+
+`requirements.txt` には上記バージョンを固定してありますが、CUDA 版の PyTorch は **追加インデックス指定が必須**です。
+
+```bash
+pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu118
+```
+
+※ `--extra-index-url` を付けないと `torch==2.1.2+cu118` と `torchvision==0.16.2+cu118` が解決できません。
 
 ---
 
