@@ -4,11 +4,38 @@
 
 ---
 
-## 1. セットアップ
+## 1. セットアップ（WS03／ワークステーション）
+
+以下は **WS03（ワークステーション）** での作業手順です。`conda` 環境 `csiro` を使用します。
 
 ```bash
-pip install -r requirements.txt
+conda create -n csiro python=3.10
+conda activate csiro
 ```
+
+### 1.1 依存関係のインストール
+
+PyTorch の `+cu115` wheel は PyPI に無いため、`requirements.txt` だけでは完結しません。WS03 では次のコマンドでインストールします。
+
+```bash
+pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu115
+```
+
+### 1.2 WS03で確認したバージョン（抜粋）
+
+- Python 3.10.18（conda env: csiro）
+- numpy 1.26.4
+- pandas 2.3.2
+- scikit-learn 1.7.2
+- PyYAML 6.0.3
+- joblib 1.5.3
+- tqdm 4.67.1
+- lightgbm 3.3.5
+- optuna 4.6.0
+- kaggle 1.7.4.5
+- torch 1.11.0+cu115
+- torchvision 0.12.0+cu115
+- Pillow 12.0.0
 
 ---
 
